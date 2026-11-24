@@ -131,4 +131,115 @@ public class PT1 {
             o2[i] = sigmoid(u2[i]); 
         }
     }
-}
+
+    double[] delta1Array = new double[h1];
+    double[] delta2Array = new double[k];
+
+    double[][] dW1 = new double[d][h1];
+    double[][] dW2 = new double[h1][k];
+    double[] db1 = new double[h1];
+    double[] db2 = new double[k];
+
+    public void backwardPass(double[] x, double[] y){
+        for (int i = 0; i < k; i++){
+            delta2Array[i] = (o2[i] - y[i]) * o2[i] * (1 - o2[i]); 
+        }
+
+        for (int i = 0; i < k; i++) {
+            db2[i] += delta2Array[i]; // Προσθέτουμε την κλίση του bias b2
+            for (int j = 0; j < h1; j++) {
+                dW2[j][i] += o1[j] * delta2Array[i]; // Είσοδος (o1[j]) * Σφάλμα (delta2Array[i])
+            }
+        }
+
+        for (int i = 0; i < h1; i++){
+            delta1Array[i] = 0.0;
+            for (int j = 0; j < k; j++){
+                delta1Array[i] += delta2Array[j] * W2[i][j]; 
+            }
+            delta1Array[i] *= (1 - o1[i] * o1[i]); 
+        }
+
+        for (int i = 0; i < h1; i++) {
+            db1[i] += delta1Array[i]; // Προσθέτουμε την κλίση του bias b1
+            for (int j = 0; j < d; j++) {
+                dW1[j][i] += x[j] * delta1Array[i]; // Είσοδος (x[j]) * Σφάλμα (delta1Array[i])
+            }
+        }
+    }
+
+    public void resetGradients() {
+        for (int i = 0; i < d; i++) {
+            for (int j = 0; j < h1; j++) {
+                dW1[i][j] = 0.0;
+            }
+        }
+
+        for (int i = 0; i < h1; i++) {
+            for (int j = 0; j < k; j++) {
+                dW2[i][j] = 0.0;
+            }
+        }
+
+        for (int i = 0; i < h1; i++) {
+            db1[i] = 0.0;
+        }
+
+        for (int i = 0; i < k; i++) {
+            db2[i] = 0.0;
+        }
+    }
+
+    public void updateWeights(double learningRate) {
+        for (int i = 0; i < h1; i++) {
+            b1[i] -= learningRate * db1[i];
+        
+            for (int j = 0; j < d; j++) {
+                W1[j][i] -= learningRate * dW1[j][i];
+            }
+        }
+
+        for (int i = 0; i < h1; i++) {
+            for (int j = 0; j < k; j++) {
+                W2[i][j] -= learningRate * dW2[i][j];
+            }
+        }
+    
+
+        for (int j = 0; j < k; j++) {
+            b2[j] -= learningRate * db2[j];
+        }
+    }
+
+    public void train(int maxEpochs, int minEpochs, double learningRate, int batchSize, double threshold) {
+        
+    double previousError = Double.MAX_VALUE; // Initialize previous error to a large value
+        for (int epoch = 0; epoch < maxEpochs; epoch++) {
+            resetGradients();
+            double currentError = 0.0;
+            
+            for (int i = 0; i < trainDataCount; i++) {
+                
+                forwardPass(trainX[i]);
+                
+                for (int j = 0; j < k; j++) {
+                    currentError += 0.5 * Math.pow((o2[j] - trainY[i][j]), 2); 
+                }
+                backwardPass(trainX[i], trainY[i]);
+
+                if ((i + 1) % batchSize == 0 || i == trainDataCount - 1) {
+                    updateWeights(learningRate);
+                    resetGradients();
+                }
+            }
+
+            if (epoch % 50 == 0) System.out.println("Epoch " + epoch + " | Error: " + currentError);
+
+            if(epoch >= minEpochs && Math.abs(previousError - currentError) < threshold) {
+                System.out.println("Training stopped at epoch " + epoch + " due to convergence.");
+                break;
+            }
+            previousError = currentError;
+        }
+    }
+}    
