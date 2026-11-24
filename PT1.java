@@ -213,7 +213,13 @@ public class PT1 {
 
     public void train(int maxEpochs, int minEpochs, double learningRate, int batchSize, double threshold) {
         
-    double previousError = Double.MAX_VALUE; // Initialize previous error to a large value
+        double previousError = Double.MAX_VALUE; // Initialize previous error to a large value
+        
+        if (minEpochs > maxEpochs || minEpochs<2000) {
+            System.out.println("Error: minEpochs's value is INVALID");
+            return;
+        }
+        
         for (int epoch = 0; epoch < maxEpochs; epoch++) {
             resetGradients();
             double currentError = 0.0;
@@ -233,7 +239,8 @@ public class PT1 {
                 }
             }
 
-            if (epoch % 50 == 0) System.out.println("Epoch " + epoch + " | Error: " + currentError);
+            if (epoch % 50 == 0) System.out.println("Epoch " + epoch + " | Error: " + currentError + " | Current Accuracy: " + 
+                String.format("%.3f", (currentError / trainDataCount) * 100) + " %");
 
             if(epoch >= minEpochs && Math.abs(previousError - currentError) < threshold) {
                 System.out.println("Training stopped at epoch " + epoch + " due to convergence.");
@@ -241,5 +248,42 @@ public class PT1 {
             }
             previousError = currentError;
         }
+    }
+
+    public double evaluate(){
+        int correct = 0;
+        double successRate = 0.0;
+
+        for(int i = 0; i < testDataCount; i++){
+            
+            forwardPass(testX[i]);
+            int predictedCategory = 0;
+            double maxValue = o2[0];
+
+            for(int j = 1; j < k; j++){
+                if(o2[j] > maxValue){
+                    maxValue = o2[j];
+                    predictedCategory = j;
+                }
+            }
+
+            if(testY[i][predictedCategory] == 1.0){
+                correct++;
+            }
+        }
+
+        successRate = (double) correct / testDataCount ;
+        return successRate;
+
+    }
+
+    public static void main(String[] args) {
+        PT1 mlp = new PT1();
+        mlp.loadData("classification_8000.txt");
+        mlp.initializeWeightsAndBiases();
+        mlp.train(5000, 2000, 0.01, 100, 0.0001);
+        double accuracy = mlp.evaluate();
+        System.out.printf("Test Accuracy: %.2f%%%n", accuracy * 100.0);
+
     }
 }    
