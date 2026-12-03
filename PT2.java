@@ -113,9 +113,13 @@ public class PT2 {
 
     // -- (4th Step)
     double [] u1 = new double[h1];
-    double [] o1 = new double[h1]; 
-    double [] u2 = new double[k]; 
-    double [] o2 = new double[k]; 
+    double [] o1 = new double[h1];
+
+    double [] u2 = new double[h2];
+    double [] o2 = new double[h2]; 
+
+    double [] u3 = new double[k]; 
+    double [] o3 = new double[k]; 
 
     public static double sigmoid(double u) {
         return 1.0 / (1.0 + Math.exp(-u));
@@ -135,43 +139,75 @@ public class PT2 {
         for (int i = 0; i < h1; i++){
             o1[i] = Math.tanh(u1[i]); 
         }
-
-        // 2nd layer (1st hidden layer -> Output layer)
-        for (int i = 0; i < k; i++){
+        
+        // 2nd layer (1st hidden layer -> 2nd hidden layer)
+        for (int i = 0; i < h2; i++){
             u2[i] = b2[i];
             for (int j = 0; j < h1; j++){
                 u2[i] += o1[j] * W2[j][i]; 
             }
         }
 
+        for (int i = 0; i < h2; i++){
+            o2[i] = Math.tanh(u2[i]); 
+        }
+
+
+        // 3rd layer (2nd hidden layer -> Output layer)
         for (int i = 0; i < k; i++){
-            o2[i] = sigmoid(u2[i]); 
+            u3[i] = b3[i];
+            for (int j = 0; j < h2; j++){
+                u3[i] += o2[j] * W3[j][i]; 
+            }
+        }
+
+        for (int i = 0; i < k; i++){
+            o3[i] = sigmoid(u3[i]); 
         }
     }
 
     double[] delta1Array = new double[h1];
-    double[] delta2Array = new double[k];
+    double [] delta2Array = new double[h2];
+    double[] delta3Array = new double[k];
 
     double[][] dW1 = new double[d][h1];
-    double[][] dW2 = new double[h1][k];
+    double[][] dW2 = new double[h1][h2];
+    double[][] dW3 = new double[h2][k];
+
     double[] db1 = new double[h1];
-    double[] db2 = new double[k];
+    double[] db2 = new double[h2];
+    double[] db3 = new double[k];
 
     public void backwardPass(double[] x, double[] y){
         for (int i = 0; i < k; i++){
-            delta2Array[i] = (o2[i] - y[i]) * o2[i] * (1 - o2[i]); 
+            delta3Array[i] = (o3[i] - y[i]) * o3[i] * (1 - o3[i]); 
         }
 
         for (int i = 0; i < k; i++) {
+            db3[i] += delta3Array[i]; // Προσθέτουμε την κλίση του bias b3
+            for (int j = 0; j < h2; j++) {
+                dW3[j][i] += o2[j] * delta3Array[i]; // Είσοδος (o2[j]) * Σφάλμα (delta3Array[i])
+            }
+        }
+
+        for (int i = 0; i < h2; i++){
+            delta2Array[i] = 0.0;
+            for (int j = 0; j < k; j++){
+                delta2Array[i] += delta3Array[j] * W3[i][j]; 
+            }
+            delta2Array[i] *= (1 - o2[i] * o2[i]); 
+        }
+
+        for (int i = 0; i < h2; i++) {
             db2[i] += delta2Array[i]; // Προσθέτουμε την κλίση του bias b2
             for (int j = 0; j < h1; j++) {
                 dW2[j][i] += o1[j] * delta2Array[i]; // Είσοδος (o1[j]) * Σφάλμα (delta2Array[i])
             }
         }
 
-        for (int i = 0; i < h1; i++){
+        for(int i = 0; i < h1; i++){
             delta1Array[i] = 0.0;
-            for (int j = 0; j < k; j++){
+            for (int j = 0; j < h2 ; j++) {
                 delta1Array[i] += delta2Array[j] * W2[i][j]; 
             }
             delta1Array[i] *= (1 - o1[i] * o1[i]); 
@@ -193,8 +229,14 @@ public class PT2 {
         }
 
         for (int i = 0; i < h1; i++) {
-            for (int j = 0; j < k; j++) {
+            for (int j = 0; j < h2; j++) {
                 dW2[i][j] = 0.0;
+            }
+        }
+
+        for (int i = 0; i < h2; i++) {
+            for (int j = 0; j < k; j++) {
+                dW3[i][j] = 0.0;
             }
         }
 
@@ -202,29 +244,43 @@ public class PT2 {
             db1[i] = 0.0;
         }
 
-        for (int i = 0; i < k; i++) {
+        for (int i = 0; i < h2; i++) {
             db2[i] = 0.0;
+        }   
+        for (int i = 0; i < k; i++) {
+            db3[i] = 0.0;
         }
     }
 
     public void updateWeights(double learningRate) {
-        for (int i = 0; i < h1; i++) {
-            b1[i] -= learningRate * db1[i];
-        
-            for (int j = 0; j < d; j++) {
-                W1[j][i] -= learningRate * dW1[j][i];
+        for (int i = 0; i < d; i++) {
+            for (int j = 0; j < h1; j++) {
+                W1[i][j] -= learningRate * dW1[i][j];
             }
         }
 
         for (int i = 0; i < h1; i++) {
-            for (int j = 0; j < k; j++) {
+            for (int j = 0; j < h2; j++) {
                 W2[i][j] -= learningRate * dW2[i][j];
             }
         }
-    
 
-        for (int j = 0; j < k; j++) {
-            b2[j] -= learningRate * db2[j];
+        for (int i = 0; i < h2; i++) {
+            for (int j = 0; j < k; j++) {
+                W3[i][j] -= learningRate * dW3[i][j];
+            }
+        }
+
+        for (int i = 0; i < h1; i++) {
+            b1[i] -= learningRate * db1[i];
+        }
+        
+        for (int i = 0; i < h2; i++) {
+            b2[i] -= learningRate * db2[i];
+        }
+
+        for (int i = 0; i < k; i++) {
+            b3[i] -= learningRate * db3[i];
         }
     }
 
@@ -246,7 +302,7 @@ public class PT2 {
                 forwardPass(trainX[i]);
                 
                 for (int j = 0; j < k; j++) {
-                    currentError += 0.5 * Math.pow((o2[j] - trainY[i][j]), 2); 
+                    currentError += 0.5 * Math.pow((o3[j] - trainY[i][j]), 2); 
                 }
                 backwardPass(trainX[i], trainY[i]);
 
@@ -256,9 +312,10 @@ public class PT2 {
                 }
             }
 
-            if (epoch % 50 == 0) System.out.println("Epoch " + epoch + " | Error: " + currentError + " | Current Accuracy: " + 
-                String.format("%.3f", (currentError / trainDataCount) * 100) + " %");
-
+            if (epoch % 50 == 0) {
+                System.out.printf("Epoch %d | Error: %.3f | Test Accuracy: %.2f%%%n", epoch, currentError, evaluate() * 100.0);
+            }
+            
             if(epoch >= minEpochs && Math.abs(previousError - currentError) < threshold) {
                 System.out.println("Training stopped at epoch " + epoch + " due to convergence.");
                 break;
@@ -275,11 +332,11 @@ public class PT2 {
             
             forwardPass(testX[i]);
             int predictedCategory = 0;
-            double maxValue = o2[0];
+            double maxValue = o3[0];
 
             for(int j = 1; j < k; j++){
-                if(o2[j] > maxValue){
-                    maxValue = o2[j];
+                if(o3[j] > maxValue){
+                    maxValue = o3[j];
                     predictedCategory = j;
                 }
             }
@@ -295,7 +352,7 @@ public class PT2 {
     }
 
     public static void main(String[] args) {
-        PT1 mlp = new PT1();
+        PT2 mlp = new PT2();
         mlp.loadData("classification_8000.txt");
         mlp.initializeWeightsAndBiases();
         mlp.train(5000, 2000, 0.01, 100, 0.0001);
