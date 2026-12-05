@@ -8,8 +8,8 @@ public class PT2 {
     // Constants 
     public static final int d = 2; // Data dimension
     public static final int k = 4; // Number of categories
-    public static final int h1 = 16; // Number of hidden units in the first (and only) hidden layer
-    public static final int h2 = 16;
+    public static final int h1 = 32; // Number of hidden units in the first (and only) hidden layer
+    public static final int h2 = 32;
 
     // -- (2nd Step and 3rd Step)
     // Number of training and testing data points 
