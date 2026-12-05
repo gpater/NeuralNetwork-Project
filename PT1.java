@@ -8,7 +8,7 @@ public class PT1 {
     // Constants 
     public static final int d = 2; // Data dimension
     public static final int k = 4; // Number of categories
-    public static final int h1 = 16; // Number of hidden units in the first (and only) hidden layer
+    public static final int h1 = 128; // Number of hidden units in the first (and only) hidden layer
     
     // -- (2nd Step and 3rd Step)
     // Number of training and testing data points 
@@ -47,7 +47,7 @@ public class PT1 {
                 x2 = Double.parseDouble(parts[1]);
                 category = Integer.parseInt(parts[2]);
 
-                // Store the data values in the trainX array
+                // Store the data values in the trainX array 
                 if (count < trainDataCount){
                     trainX[count][0] = x1;
                     trainX[count][1] = x2;
@@ -111,12 +111,15 @@ public class PT1 {
         for (int i = 0; i < h1; i++){
             u1[i] = b1[i];
             for (int j = 0; j < d; j++){
+
+                // Compute the weighted sum of inputs for the first hidden layer (Σ w * x + b)
                 u1[i] += x[j] * W1[j][i]; 
             }
         }
 
+        // Apply the activation function (relu)
         for (int i = 0; i < h1; i++){
-            o1[i] = Math.tanh(u1[i]); 
+            o1[i] = Math.max(0, u1[i]); 
         }
 
         // 2nd layer (1st hidden layer -> Output layer)
@@ -157,7 +160,7 @@ public class PT1 {
             for (int j = 0; j < k; j++){
                 delta1Array[i] += delta2Array[j] * W2[i][j]; 
             }
-            delta1Array[i] *= (1 - o1[i] * o1[i]); 
+            delta1Array[i] *= (u1[i] > 0.0) ? 1.0 : 0.0; 
         }
 
         for (int i = 0; i < h1; i++) {
@@ -239,9 +242,9 @@ public class PT1 {
                 }
             }
 
-            if (epoch % 50 == 0) System.out.println("Epoch " + epoch + " | Error: " + currentError + " | Current Accuracy: " + 
-                String.format("%.3f", (currentError / trainDataCount) * 100) + " %");
-
+            if (epoch < maxEpochs) {
+                System.out.printf("Epoch %d | Error: %.3f%n", epoch, currentError);
+            }
             if(epoch >= minEpochs && Math.abs(previousError - currentError) < threshold) {
                 System.out.println("Training stopped at epoch " + epoch + " due to convergence.");
                 break;
@@ -281,9 +284,8 @@ public class PT1 {
         PT1 mlp = new PT1();
         mlp.loadData("classification_8000.txt");
         mlp.initializeWeightsAndBiases();
-        mlp.train(5000, 2000, 0.01, 100, 0.0001);
+        mlp.train(5000, 2000, 0.001, 100, 0.0001);
         double accuracy = mlp.evaluate();
         System.out.printf("Test Accuracy: %.2f%%%n", accuracy * 100.0);
-
     }
 }    
