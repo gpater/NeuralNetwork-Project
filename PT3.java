@@ -1,6 +1,9 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.Locale;
 
 public class PT3 {
     
@@ -8,9 +11,9 @@ public class PT3 {
     // Constants 
     public static final int d = 2; // Data dimension
     public static final int k = 4; // Number of categories
-    public static final int h1 = 16; // Number of hidden units in the first (and only) hidden layer
-    public static final int h2 = 16;
-    public static final int h3 = 16;
+    public static final int h1 = 32; // Number of hidden units in the first (and only) hidden layer
+    public static final int h2 = 32;
+    public static final int h3 = 32;
 
     // -- (2nd Step and 3rd Step)
     // Number of training and testing data points 
@@ -153,7 +156,7 @@ public class PT3 {
         }
 
         for (int i = 0; i < h1; i++){
-            o1[i] = Math.tanh(u1[i]); 
+            o1[i] = Math.tanh(u1[i]); // Hyperbolic tangent activation function
         }
         
         // 2nd layer (1st hidden layer -> 2nd hidden layer)
@@ -165,7 +168,7 @@ public class PT3 {
         }
 
         for (int i = 0; i < h2; i++){
-            o2[i] = Math.tanh(u2[i]); 
+            o2[i] = Math.tanh(u2[i]); // Hyperbolic tangent activation function
         }
 
 
@@ -178,7 +181,7 @@ public class PT3 {
         }
 
         for (int i = 0; i < h3; i++){
-            o3[i] = Math.tanh(u3[i]); 
+            o3[i] = Math.tanh(u3[i]); // Hyperbolic tangent activation function
         }
 
         // 4th layer (3rd hidden layer -> Output layer)
@@ -391,31 +394,37 @@ public class PT3 {
         }
     }
 
-    public double evaluate(){
+    public double evaluate() {
         int correct = 0;
-        double successRate = 0.0;
 
-        for(int i = 0; i < testDataCount; i++){
-            
-            forwardPass(testX[i]);
-            int predictedCategory = 0;
-            double maxValue = o4[0];
+        try (PrintWriter pw = new PrintWriter(new FileWriter("best_test_results.csv"))) {
+            pw.println("x1,x2,correct");
 
-            for(int j = 1; j < k; j++){
-                if(o4[j] > maxValue){
-                    maxValue = o4[j];
-                    predictedCategory = j;
+            for (int i = 0; i < testDataCount; i++) {
+                forwardPass(testX[i]);
+
+                int predictedCategory = 0;
+                double maxValue = o4[0];
+                for (int j = 1; j < k; j++) {
+                    if (o4[j] > maxValue) {
+                        maxValue = o4[j];
+                        predictedCategory = j;
+                    }
                 }
-            }
 
-            if(testY[i][predictedCategory] == 1.0){
-                correct++;
+                int isCorrect = (testY[i][predictedCategory] == 1.0) ? 1 : 0;
+                if (isCorrect == 1) {
+                    correct++;
+                }
+
+                // Locale.US για να βάζει τελεία (.) στους δεκαδικούς και όχι κόμμα
+                pw.printf(Locale.US, "%.6f,%.6f,%d%n", testX[i][0], testX[i][1], isCorrect);
             }
+        } catch (IOException e) {
+            e.printStackTrace();
         }
 
-        successRate = (double) correct / testDataCount ;
-        return successRate;
-
+        return (double) correct / testDataCount;
     }
 
     public static void main(String[] args) {
