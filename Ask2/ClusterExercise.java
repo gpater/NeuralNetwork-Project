@@ -10,7 +10,7 @@ import java.util.Arrays;
 public class ClusterExercise {
     
     // Constants
-    public static final int M = 5; // Number of categories
+    public static final int M = 9; // Number of categories
     
     // Data array
     public double[][] data = new double[1100][2]; // Data array
@@ -198,6 +198,55 @@ public class ClusterExercise {
         System.out.println("Best error: " + bestError);
     }
 
+    public double calculateSillhouette() {
+        double totalSillhouette = 0.0;
+        for (int i = 0; i < data.length; i++) {
+            int category = categories[i];
+            double a = 0.0; // Average distance to points in the same cluster
+            double b = Double.MAX_VALUE; // Minimum average distance to points in other clusters
+
+            // Calculate a
+            int sameClusterCount = 0;
+            for (int j = 0; j < data.length; j++) {
+                if (i != j && categories[j] == category) {
+                    a += eucl_distance(data[i], data[j]);
+                    sameClusterCount++;
+                }
+            }
+            if (sameClusterCount > 0) {
+                a /= sameClusterCount;
+            }
+
+            if (sameClusterCount == 0) {
+                continue; 
+            }
+
+            // Calculate b
+            for (int k = 0; k < M; k++) {
+                if (k != category) {
+                    double avgDistanceToOtherCluster = 0.0;
+                    int otherClusterCount = 0;
+                    for (int j = 0; j < data.length; j++) {
+                        if (categories[j] == k) {
+                            avgDistanceToOtherCluster += eucl_distance(data[i], data[j]);
+                            otherClusterCount++;
+                        }
+                    }
+                    if (otherClusterCount > 0) {
+                        avgDistanceToOtherCluster /= otherClusterCount;
+                        b = Math.min(b, avgDistanceToOtherCluster);
+                    }
+                }
+            }
+
+            // Calculate the silhouette value for this point
+            double s = (b - a) / Math.max(a, b);
+            totalSillhouette += s;
+        }
+
+        return totalSillhouette / data.length; // Return the average silhouette value
+    }
+
     public void writeResults(String filename) throws IOException {
     try (PrintWriter pw = new PrintWriter(new FileWriter(filename))) {
         pw.println("# points");
@@ -218,6 +267,7 @@ public class ClusterExercise {
         clusterExercise.loadData();
         clusterExercise.findBestSolution(50); // Run K-means 50 times to find the best solution
         System.out.println("Final error: " + clusterExercise.error());
+        System.out.println("M = " + clusterExercise.M + ", Silhouette = " + clusterExercise.calculateSillhouette());
         clusterExercise.writeResults("results.txt");
     }
 }
